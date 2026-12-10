@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src https://api.github.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#bacee0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1e23" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="babetalk">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<title>babetalk</title>
+</head>
+<body>
+<div id="app" class="app">
+
+  <!-- 처음 열었을 때: 설치 마법사 -->
+  <section id="setup" class="setup hidden">
+    <div class="setup-inner" id="setup-body"></div>
+  </section>
+
+  <!-- 앱 -->
+  <section id="main" class="main hidden">
+
+    <!-- 채팅 -->
+    <div id="tab-chat" class="tab">
+      <header class="bar chat-bar">
+        <div class="who">
+          <span id="chat-avatar" class="avatar"></span>
+          <strong id="chat-name">AI</strong>
+        </div>
+        <div class="bar-btns">
+          <button class="icon" id="btn-search" aria-label="검색">🔍</button>
+          <button class="icon" id="btn-favs" aria-label="하트 모아 보기">♡</button>
+          <button class="icon" id="btn-reload" aria-label="새로 고침">↻</button>
+        </div>
+      </header>
+      <div id="msgs" class="msgs"></div>
+      <div class="composer">
+        <button class="icon plus" id="btn-photo" aria-label="사진 보내기">＋</button>
+        <input type="file" id="photo-file" accept="image/*" hidden>
+        <textarea id="input" rows="1" placeholder="메시지 입력"></textarea>
+        <button class="send" id="btn-send">전송</button>
+      </div>
+    </div>
+
+    <!-- 편지 -->
+    <div id="tab-letters" class="tab hidden">
+      <header class="bar">
+        <button class="icon back hidden" id="letter-back" aria-label="뒤로">‹</button>
+        <h1 id="letters-title">편지</h1>
+      </header>
+      <div id="letters-body" class="scroll letters"></div>
+    </div>
+
+    <!-- 설정 -->
+    <div id="tab-settings" class="tab hidden">
+      <header class="bar"><h1>설정</h1></header>
+      <div class="scroll settings" id="settings">
+
+        <section class="card" id="sec-profile">
+          <h2>프로필</h2>
+          <div class="profile-row">
+            <button id="ai-photo-btn" class="avatar big" aria-label="AI 프로필 사진 바꾸기"></button>
+            <input type="file" id="ai-photo-file" accept="image/*" hidden>
+            <span class="hint">눌러서 AI 프로필 사진 바꾸기</span>
+          </div>
+          <label class="field"><span>AI 이름</span><input data-k="ai_name" type="text" autocomplete="off"></label>
+          <label class="field"><span>AI가 나를 부를 이름</span><input data-k="user_name" type="text" autocomplete="off"></label>
+          <label class="field"><span>시간대</span><input data-k="timezone" type="text" placeholder="Asia/Seoul" autocomplete="off" autocapitalize="off">
+            <small>폰 시계와 시차가 같아야 해요. 한국·일본은 Asia/Seoul 그대로 쓰면 돼요.</small></label>
+        </section>
+
+        <section class="card">
+          <h2>프롬프트</h2>
+          <p class="hint"><code>{ai}</code> <code>{user}</code>는 이름으로 바뀌어요. <code>{user}이(가)</code>처럼 쓰면 조사도 맞춰져요.</p>
+          <label class="field"><span>캐릭터 프롬프트</span><small>성격·관계·말투·배경 등 전부</small><textarea data-k="prompt.character" class="grow big"></textarea><small class="count"></small></label>
+          <label class="field"><span>나에 대해</span><small>캐릭터가 알아야 할 내 정보</small><textarea data-k="prompt.user" class="grow"></textarea><small class="count"></small></label>
+          <label class="field"><span>말투 예시</span><small>대화 예시 몇 개</small><textarea data-k="prompt.examples" class="grow"></textarea><small class="count"></small></label>
+          <label class="field"><span>절대 규칙</span><small>절대 하면 안 되는 것</small><textarea data-k="prompt.rules" class="grow"></textarea><small class="count"></small></label>
+          <label class="field"><span>메시지 쓰는 법</span><small>채팅 답장 길이·느낌</small><textarea data-k="prompt.chat" class="grow"></textarea><small class="count"></small></label>
+          <label class="field"><span>편지 쓰는 법</span><small>하루 한 통 편지</small><textarea data-k="prompt.letter" class="grow"></textarea><small class="count"></small></label>
+          <label class="field"><span>답글 쓰는 법</span><small>편지에 단 내 답장에 대한 답글</small><textarea data-k="prompt.reply" class="grow"></textarea><small class="count"></small></label>
+          <label class="field"><span>사진 규칙</span><small>AI가 (사진: 설명) 카드를 보내는 규칙</small><textarea data-k="prompt.photo" class="grow"></textarea><small class="count"></small></label>
+        </section>
+
+        <section class="card">
+          <h2>AI</h2>
+          <label class="field"><span>편지용 모델</span><small>한 줄에 하나, 위에서부터 시도. Google AI Studio의 모델 목록에서 이름을 복사해 넣으세요.</small>
+            <textarea data-k="models.main" data-type="lines" class="grow mono" autocapitalize="off" spellcheck="false"></textarea></label>
+          <label class="field"><span>메시지용 모델</span><small>메시지·답글·기억 정리에 씀</small>
+            <textarea data-k="models.light" data-type="lines" class="grow mono" autocapitalize="off" spellcheck="false"></textarea></label>
+          <div class="grid2">
+            <label class="field"><span>생각 단계 · 메시지</span>
+              <select data-k="think.chat"><option value="off">끄기</option><option value="low">낮음</option><option value="medium">보통</option><option value="high">높음</option></select></label>
+            <label class="field"><span>생각 단계 · 편지</span>
+              <select data-k="think.letter"><option value="off">끄기</option><option value="low">낮음</option><option value="medium">보통</option><option value="high">높음</option></select></label>
+          </div>
+          <p class="hint">생각 단계가 높을수록 깊지만 느리고 무료 한도를 빨리 써요.</p>
+          <div class="grid2">
+            <label class="field"><span>창의성 (0~2)</span><input data-k="temperature" data-type="num" type="number" inputmode="decimal" min="0" max="2" step="0.05"></label>
+            <label class="field"><span>말풍선 최대 (1~8)</span><input data-k="max_bubbles" data-type="num" type="number" inputmode="numeric" min="1" max="8" step="1"></label>
+            <label class="field"><span>하루 답장 한도</span><input data-k="max_chat_replies_per_day" data-type="num" type="number" inputmode="numeric" min="1" step="1"></label>
+            <label class="field"><span>편지 답글 한도</span><input data-k="max_letter_replies" data-type="num" type="number" inputmode="numeric" min="0" step="1"></label>
+            <label class="field"><span>기억 정리 주기 (메시지 N개마다)</span><input data-k="memory_every" data-type="num" type="number" inputmode="numeric" min="5" step="1"></label>
+            <label class="field"><span>기억 길이 (자)</span><input data-k="memory_chars" data-type="num" type="number" inputmode="numeric" min="100" step="50"></label>
+            <label class="field"><span>읽을 대화 (최근 N개)</span><input data-k="history" data-type="num" type="number" inputmode="numeric" min="4" step="1"></label>
+            <label class="field"><span>읽을 대화 (최근 N일)</span><input data-k="history_days" data-type="num" type="number" inputmode="decimal" min="0.5" step="0.5"></label>
+          </div>
+          <label class="switch"><input data-k="one_sentence" data-type="bool" type="checkbox"><span>말풍선 하나에 한 문장씩 끊기</span></label>
+        </section>
+
+        <section class="card">
+          <h2>기억</h2>
+          <textarea id="memory" class="grow" placeholder="아직 정리된 기억이 없어요."></textarea>
+          <small class="hint" id="memory-next"></small>
+          <div class="btn-row">
+            <button id="memory-save">기억 저장</button>
+            <button id="memory-redo">지금 다시 정리</button>
+          </div>
+          <details class="log">
+            <summary>지난 기억</summary>
+            <div id="memory-log"></div>
+          </details>
+        </section>
+
+        <section class="card">
+          <h2>보관함</h2>
+          <p class="hint">지난달까지의 대화가 월별로 보관돼요.</p>
+          <button id="archive-load">월 목록 불러오기</button>
+          <div id="archive-list" class="btn-wrap"></div>
+        </section>
+
+        <section class="card">
+          <h2>이 기기</h2>
+          <p class="hint">저장소: <strong id="repo-name"></strong></p>
+          <label class="field"><span>GitHub 토큰</span>
+            <input id="token-new" type="password" placeholder="새 토큰으로 바꿀 때만 입력" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+          <div class="btn-row">
+            <button id="token-change">토큰 바꾸기</button>
+            <button id="token-clear" class="danger">토큰 지우기</button>
+          </div>
+          <label class="field"><span>열쇠 (VAULT_KEY)</span>
+            <code id="key-view" class="keybox">••••••••••••</code></label>
+          <div class="btn-row">
+            <button id="key-show">보기</button>
+            <button id="key-copy">복사</button>
+          </div>
+          <label class="field"><span>열쇠 바꾸기</span>
+            <input id="key-new" type="password" placeholder="다른 열쇠를 넣을 때만" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+          <div class="btn-row"><button id="key-change">열쇠 바꾸기</button></div>
+          <p class="hint"><a id="actions-link" href="#" target="_blank" rel="noopener noreferrer">Actions 기록 열기 ↗</a></p>
+        </section>
+      </div>
+      <div class="savebar hidden" id="savebar">
+        <button id="cfg-revert">되돌리기</button>
+        <button id="cfg-save" class="primary">저장</button>
+      </div>
+    </div>
+
+    <nav class="tabbar" id="tabbar">
+      <button data-tab="chat" class="on"><span>💬</span>채팅</button>
+      <button data-tab="letters"><span>✉️</span>편지</button>
+      <button data-tab="settings"><span>⚙️</span>설정</button>
+    </nav>
+  </section>
+</div>
+
+<div id="layer" class="layer hidden"></div>
+<div id="toast" class="toast"></div>
+
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
